@@ -1,5 +1,246 @@
 # This is a tutorial to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics.
-```python
-def test():
-    return True
+1. [Setting up a full Nano Node](#setting-up-a-full-nano-node)
+    1. [Download Nano node](#1.-download-nano-node)
+    2. [Configue node to allow for 'control'](#2.-configure-wallet-to-allow-for-control)
+    3. [Find the IP address for your node](#3.-find-the-ip-address-for-your-node)
+## SETTING UP A FULL NANO NODE
+
+The kegerator software will need to send and receive Nano, create accounts, and check balances. The best way to do this is to set up our own full node. Since the RaspberryPi might explode if we tried to run Kivy in addition to a full node, it is best to have the node running from a more powerful computer on your wireless network. In this case, our network will look something like this:
+
+### 1. Download Nano node
+
+The developer’s wallet is a full node running the most recent version of Nano (16.3 at this time), and can be found at [https://nano.org/en](https://nano.org/en). Download and install, and create a new account. We won’t actually use this account for anything.
+
+### 2. Configure wallet to allow for control
+
+Once the node is installed, we will need to access it from our RaspberryPi (or any other computer on the network). Since all routers are firewalled by default, it will only be available from inside our own network. To make it available, find the config.json file
 ```
+Windows: c:\Users\<user>\AppData\Local\RaiBlocks
+MAC: /Users/<user>/Library/RaiBlocks
+Linux: /home/<user>/RaiBlocks
+```
+and open it with your favorite text editor.
+
+Under “rpc”, “address” should be set to "::ffff:0.0.0.0", and “enable_control” should be set to “true”
+
+“rpc_enable” should be set to “true”
+
+I don’t remember the defaults, but make the changes if needed, save the file, and start the node.
+
+### 3. Find the IP address for your node
+
+The node and its features will be available by RPC (internet), such that we can send and receive from our RaspberryPi while having the node running on a separate computer. To do this, we simply need our nodes internal IP address. On windows, open the command line and type “ipconfig”. Your node’s (computer’s) has already been assigned by the router, and it is under IPv4 address. In my case, it was “192.168.3.103”, and yours probably looks similar. This may change every time your computer goes through a power cycle, but can be held constant if you configure your router to do so.
+
+### 4. Test RPC through browser
+
+A simple test—from any device connected to your home network, open a browser and type [http://192.168.3.103:7076/](http://192.168.3.103:7076/) , with the IP address, obviously, being your node’s. The port number at the end specifies on your computer which program traffic goes to. In this case by default, our node is being run on port 7076. You should get a response:
+
+```
+{
+
+"error": "Can only POST requests"
+
+}
+```
+
+**Success!** This error happens because we didn’t tell our node to actually do anything (we asked it for information via GET). When we use our node, we will need to issue commands via POST, with data such as account names, and it will respond.
+
+### 5. Test RPC through Python
+
+Now let’s try a real test, using Python to send and receive information. To do this, will make use of pycurl, which can manage http traffic from a python interpreter. First make a generic function (perform_curl) so we don’t have to retype a lot of the same code which will manage. Next, we will write the function to check an account balance (which will actually double as verifying there is a pending transaction with a correct amount).
+```python
+import pycurl
+import json
+from io import BytesIO
+
+def perform_curl(data=None, URL=None):
+	if URL is None:
+		URL = '192.168.3.103:7076'
+	c = pycurl.Curl()
+	c.setopt(c.URL, URL)
+	buf = BytesIO()
+	if data:
+		data = json.dumps(data)
+		c.setopt(pycurl.POSTFIELDS, data)
+	c.setopt(c.WRITEFUNCTION, buf.write)
+	c.perform()
+	results = buf.getvalue()
+	results = results.decode("utf-8")
+	results = json.loads(results)
+	buf.close()
+	return results
+
+def check_balance(account, amount=None, URL=None):
+    data = {
+        "action": "account_balance",
+        "account": account
+    }
+    results = perform_curl(data, URL)
+    if amount is None:
+        return [int(results['balance']), int(results['pending'])]
+    else:
+        return int(results['pending']) == amount
+
+print(check_balance('xrb_1111111111111111111111111111111111111111111111111111hifc8npp'))
+```
+
+Our output [0, 207034076034226133413773082289554618448] is a list with the account balance and pending amount. In the example, the check_balance function call first builds a Python-friendly dictionary from our data, and sends the information to our perform_curl function. This function converts our data into a JSON string the node understands, and issues the command (which is an account check). The node response (a JSON string) is converted into a python dictionary, and handed back to the check_balance function. Finally, this function converts it to a handy list for us. This scheme, dataàperform_curlàresponse will be used for almost every RPC command from Python when we configure our wallet.
+
+## PYTHON CODE FOR TRANSACTIONS
+
+We will need several functions to have a full featured python
+
+1. Checking account balance
+2. Generating accounts
+3. Generate and process State blocks (open, receive, and send)
+And several helper functions for doing that
+4. Convert Nano to Raw (and vice-versa)
+5. Get block hash for most recent block on account
+6. Get block information by hash
+7. QR Codes!
+
+### 1) Generate accounts.
+
+Add this function somewhere near the top of the file:
+```python
+def generate_account():
+    data = {"action": "key_create"}
+    return (perform_curl(data))
+```
+
+This function will simply ask our RPC to do a “key_create” command. The response will be a dictionary with the ‘private’, ‘public’, and ‘account’. This doesn’t actually make an account or modify the network, it merely gives us an available key pair that we could use when we’re ready to transfer money.
+
+### 2) Convert raw to Nano
+
+What we see as a Nano is actually 10^30 raw units. Block require raw, expressed as integers to be used. We need an easy way to convert from Nano to raw and back.
+```python
+def nano_to_raw(amount):
+    return round(int(amount*10**30), -20)
+
+
+def raw_to_nano(amount):
+    return amount/10**30
+```
+
+For nano to raw, we have a slight problem. Nanos are almost always floats, which are only accurate to so many decimal places. In Python even if it looks like a nice even number (like 4.0), it’s not. Nano’s state blocks need to have *precise* integers, which are never produced with simple float arithmetic. To produce a correct integer, we need to round it. In this case, I have rounded to the 20th decimal place, which is good enough for most transactions. For raw to Nano, there will also be an error. This isn’t so important though since we’re not trying to make blocks with it.
+
+### 3) QR code generator
+
+Let’s generate two accounts and private keys and a QR code for adding Nano. These are not secure by any means, so don’t put a large amount of Nano in them Label them ‘account1’, ‘key1’, and ‘account2’, ‘key2’, such that:
+```python
+account1 = '<account1>'
+key1 = '<key1>'
+account1 = '<account1>'
+key1 = '<key2>'
+```
+We’ll be using these for testing. Add import lines:
+```python
+import qrcode
+```
+
+and a function:
+
+```python
+def generate_qr(account, amount=0):
+    account_amount = 'xrb:%s?amount=%s' % (account, amount)
+    qr = qrcode.QRCode(
+                        version=1,
+                        error_correction=qrcode.constants.ERROR_CORRECT_L,
+                        box_size=10,
+                        border=4,
+    )
+    qr.add_data(account_amount)
+    img = qr.make_image(fill_color='black', back_color='white')
+    return img
+```
+
+Our QR code generator accepts *raw* units, not Nanos. And for the sake of convention, everything with our node commands uses raws.
+
+Now, load account1 with 0.01 Nano (**you might lose this if you don’t keep track of your accounts and keys!**) by scanning the QR code generated by:
+
+```
+generate_qr(account1, nano_to_raw(0.01)).show()
+```
+
+and send. Give it a few seconds, then try checking the balance:
+
+```
+print(check_balance(account1))
+```
+
+Now, we can actually open the account!
+
+### 4) Open account via State Block
+
+Since protocol VX, all blocks are “State Blocks”. The node software recognizes what information is contained, and automatically figures it out. For the sake of the tutorial, I’ll still refer them as Open, Receive, or send.
+
+If you look ahead,  you’ll realize that an Open block is *actually* pretty similar to a receive block! The only difference is the ‘previous’ data is ‘0’ as opposed to.
+We need a few specific things in order to build an open block
+The account being opened (‘account’)
+A representative for the money coming into the account. By default I use the BrainBlocks rep (‘representative’)
+The new balance of the account being opened (‘balance’)
+The hash of the send block that added money to the new account (‘link’)
+The private key of the account being opened (‘key’)
+We need two helper functions in order to get the required data: one to get pending transactions for an account (get_pending) and one to get block information by its hash (get_block_by_hash). Below are our three functions
+
+```python
+def get_block_by_hash(hash):
+	data = {
+    		"action": "block",
+    		"hash": hash
+	}
+	results = perform_curl(data)
+	return json.loads(results['contents'])
+
+
+def get_pending(account):
+	data = {
+            "action": "pending",
+            "account": account,
+            "count": "-1"
+	}
+    return perform_curl(data)
+
+
+def open_block(account, key, rep=None):
+    if rep is None:
+        rep = "xrb_1brainb3zz81wmhxndsbrjb94hx3fhr1fyydmg6iresyk76f3k7y7jiazoji"
+    sent_hash = get_pending(account)["blocks"][0]
+    sent_block = get_block_by_hash(sent_hash)
+    sent_previous_hash = sent_block['previous']
+    sent_previous_block = get_block_by_hash(sent_previous_hash)
+    amount = (int(sent_previous_block['balance']) - int(sent_block['balance']))
+    data = {
+    		'action': 'block_create',
+    		'type': 'state',
+    		'previous': '0',
+    		'account': account,
+    		'representative': rep,
+    		'balance': amount,
+    		'link': sent_hash,
+    		'key': key,
+	}
+    results = perform_curl(data)
+    return results
+```
+First, we get a list of hashes for Send blocks pointing at our new account via the “get_pending” function. It returns the most recent pending transaction (by the “count”: “-1”), which we will use as our ‘link’.
+Next, we need the new account balance… We know the account was zero before, but you’ll find in the “sent block” that there is no amount… WTH? That’s because Nano balances records and verifies balances, not transaction amounts! Node explorers list transaction amounts for convenience, but they’re not actually part of the protocol.
+To get our account’s new balance, we need to look at the difference between the “sent block” balance and its previous block balance. The “sent block” has the previous block’s hash in it, which we can use to recover the balance at the time. Finding the difference (plus zero) is our accounts new balance.
+
+When we run the function, we get a dictionary with a ‘block’ term. The ‘block’ looks like unparsed text-- that’s OK! That’s what the node recognizes. We can submit the block by funneling the output into this function:
+
+```python
+def process_block(block):
+    data = {"action": "process"}
+    data["block"] = block['block']
+    return perform_curl(data)
+```
+
+Or for convenience, package it all into one function:
+
+```python
+def open(*argv):
+    results = process_block(open_block(*argv))
+    return results
+```
+
