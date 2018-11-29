@@ -1,18 +1,18 @@
 # This is a tutorial to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics.
 1. [Setting up a full Nano Node](#setting-up-a-full-nano-node)
-    1. [Download Nano node](#1.-download-nano-node)
-    2. [Configue node to allow for 'control'](#2.-configure-wallet-to-allow-for-control)
-    3. [Find the IP address for your node](#3.-find-the-ip-address-for-your-node)
+    1. [Download Nano node](#download-nano-node)
+    2. [Configue node to allow for 'control'](#configure-wallet-to-allow-for-control)
+    3. [Find the IP address for your node](#find-the-ip-address-for-your-node)
 ## SETTING UP A FULL NANO NODE
 *This is not written as a discrete tutorial, rather a guide on on how to set up the Nano node RPC server and client such that transactions can be made from Python. If you follow along with this guide, you will need to delete lines of code that execute our transactions. You should be quite familiar with Python, and know the difference between 'GET' and 'POST'. Be careful when testing, you might lose your Nanos and I won't be responsible.*
 
 The kegerator software will need to send and receive Nano, create accounts, and check balances. The best way to do this is to set up our own full node. Since the RaspberryPi might explode if we tried to run Kivy in addition to a full node, it is best to have the node running from a more powerful computer on your wireless network. In this case, our network will look something like this:
 
-### 1. Download Nano node
+### Download Nano node
 
 The developer’s wallet is a full node running the most recent version of Nano (16.3 at this time), and can be found at [https://nano.org/en](https://nano.org/en). Download and install, and create a new account. We won’t actually use this account for anything.
 
-### 2. Configure wallet to allow for control
+### Configure wallet to allow for control
 
 Once the node is installed, we will need to access it from our RaspberryPi (or any other computer on the network). Since all routers are firewalled by default, it will only be available from inside our own network. To make it available, find the config.json file
 ```
