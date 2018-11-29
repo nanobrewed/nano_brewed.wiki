@@ -199,7 +199,7 @@ def get_pending(account):
             "account": account,
             "count": "-1"
 	}
-    return perform_curl(data)
+	return perform_curl(data)
 
 
 def open_block(account, key, rep=None):
@@ -250,6 +250,75 @@ open(<account1>, <key1>)
 ```
 with <account1> and <key1> being the account name and the private key.
 ### 5) Configure send blocks
-Send blocks (aka state blocks with send information)
+Send blocks (aka state blocks with 'send' information)
+
+```python
+def send_block(origin, key, amount, destination, rep=None):
+    balance = check_balance(origin)[0]
+    balance = int(balance - amount)
+    previous = get_previous_hash(origin)
+    if rep is None:
+        rep = "xrb_1brainb3zz81wmhxndsbrjb94hx3fhr1fyydmg6iresyk76f3k7y7jiazoji"
+    data = {
+        "action": "block_create",
+        "type": "state",
+        "previous": previous,
+        "account": origin,
+        "balance": balance,
+        "link": destination,
+        "representative": rep,
+        "key": key
+    }
+    results = perform_curl(data)
+    return results
+    
+def send(*argv):
+    """
+    origin, key, amount, destination, rep=None
+    """
+    results = process_block(send_block(*argv))
+    return results
+```
+
+```python
+def receive_all(account, key, rep=None):
+    hashes = []
+    sent_hashes = get_pending(account)["blocks"]
+    if len(sent_hashes) < 1:
+        return "No Pending Transactions."
+    else:
+        for sent_hash in sent_hashes:
+            results = process_block(receive_block(account, key, sent_hash, rep))
+            hashes.append(results)
+    return hashes
 
 
+def receive_block(account, key, sent_hash, rep=None):
+    """
+    :param account: str account to open
+    :param key: str account private key
+    :param rep: str representative
+    :return: str block-string for json
+    """
+    if rep is None:
+        rep = "xrb_1brainb3zz81wmhxndsbrjb94hx3fhr1fyydmg6iresyk76f3k7y7jiazoji"
+    previous = get_previous_hash(account)
+    sent_block = get_block_by_hash(sent_hash)
+    sent_previous_hash = sent_block['previous']
+    sent_previous_block = get_block_by_hash(sent_previous_hash)
+    amount = (int(sent_previous_block['balance']) - int(sent_block['balance']))
+    amount = check_balance(account)[0] + amount
+    print(amount)
+    data = {
+        'action': 'block_create',
+        'type': 'state',
+        'previous': previous,
+        'account': account,
+        'representative': rep,
+        'balance': amount,
+        'link': sent_hash,
+        'key': key,
+    }
+    results = perform_curl(data)
+    return results
+```
