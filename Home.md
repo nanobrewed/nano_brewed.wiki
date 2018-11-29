@@ -224,7 +224,7 @@ def open_block(account, key, rep=None):
     return results
 ```
 First, we get a list of hashes for Send blocks pointing at our new account via the “get_pending” function. It returns the most recent pending transaction (by the “count”: “-1”), which we will use as our ‘link’.
-Next, we need the new account balance… We know the account was zero before, but you’ll find in the “sent block” that there is no amount… WTH? That’s because Nano balances records and verifies balances, not transaction amounts! Node explorers list transaction amounts for convenience, but they’re not actually part of the protocol.
+Next, we need the new account balance… We know the account was zero before, but you’ll find in the “sent block” that there is no amount... I found this very confusing at first. This is because Nano records and verifies balances, not transaction amounts! Online node explorers calculate transaction amounts for convenience, but they’re not actually part of the protocol.
 To get our account’s new balance, we need to look at the difference between the “sent block” balance and its previous block balance. The “sent block” has the previous block’s hash in it, which we can use to recover the balance at the time. Finding the difference (plus zero) is our accounts new balance.
 
 When we run the function, we get a dictionary with a ‘block’ term. The ‘block’ looks like unparsed text-- that’s OK! That’s what the node recognizes. We can submit the block by funneling the output into this function:
@@ -243,4 +243,13 @@ def open(*argv):
     results = process_block(open_block(*argv))
     return results
 ```
+
+and create/submit an open block like such
+```python
+open(<account1>, <key1>)
+```
+with <account1> and <key1> being the account name and the private key.
+### 5) Configure send blocks
+Send blocks (aka state blocks with send information)
+
 
