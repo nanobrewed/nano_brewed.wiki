@@ -3,6 +3,16 @@
     1. [Download Nano node](#download-nano-node)
     2. [Configue node to allow for 'control'](#configure-wallet-to-allow-for-control)
     3. [Find the IP address for your node](#find-the-ip-address-for-your-node)
+    4. [Test RPC through browser](#test-rpc-through-browswer)
+    5. [Test RPC through python](#test-rpc-through-python)
+2. [Python code for transactions](#python-code-for-transactions)
+    1. [Generate accounts](#generate-accounts)
+    2. [Convert raw to Nano](#convert-raw-to-nano)
+    3. [QR code generator](#qr-code-generator)
+    4. [Open account via State Block](#open-account-via-state-block])
+    5. [Create send blocks](#create-send-blocks)
+    6. [Create receive blocks](#create-receive-blocks)
+    
 ## SETTING UP A FULL NANO NODE
 *This is not written as a discrete tutorial, rather a guide on on how to set up the Nano node RPC server and client such that transactions can be made from Python. If you follow along with this guide, you will need to delete lines of code that execute our transactions. You should be quite familiar with Python, and know the difference between 'GET' and 'POST'. Be careful when testing, you might lose your Nanos and I won't be responsible.*
 
@@ -28,11 +38,11 @@ Under “rpc”, “address” should be set to "::ffff:0.0.0.0", and “enable_
 
 I don’t remember the defaults, but make the changes if needed, save the file, and start the node.
 
-### 3. Find the IP address for your node
+### Find the IP address for your node
 
 The node and its features will be available by RPC (internet), such that we can send and receive from our RaspberryPi while having the node running on a separate computer. To do this, we simply need our nodes internal IP address. On windows, open the command line and type “ipconfig”. Your node’s (computer’s) has already been assigned by the router, and it is under IPv4 address. In my case, it was “192.168.3.103”, and yours probably looks similar. This may change every time your computer goes through a power cycle, but can be held constant if you configure your router to do so.
 
-### 4. Test RPC through browser
+### Test RPC through browser
 
 A simple test—from any device connected to your home network, open a browser and type [http://192.168.3.103:7076/](http://192.168.3.103:7076/) , with the IP address, obviously, being your node’s. The port number at the end specifies on your computer which program traffic goes to. In this case by default, our node is being run on port 7076. You should get a response:
 
@@ -46,7 +56,7 @@ A simple test—from any device connected to your home network, open a browser a
 
 **Success!** This error happens because we didn’t tell our node to actually do anything (we asked it for information via GET). When we use our node, we will need to issue commands via POST, with data such as account names, and it will respond.
 
-### 5. Test RPC through Python
+### Test RPC through Python
 
 Now let’s try a real test, using Python to send and receive information. To do this, will make use of pycurl, which can manage http traffic from a python interpreter. First make a generic function (perform_curl) so we don’t have to retype a lot of the same code which will manage. Next, we will write the function to check an account balance (which will actually double as verifying there is a pending transaction with a correct amount).
 ```python
@@ -100,7 +110,7 @@ And several helper functions for doing that
 6. Get block information by hash
 7. QR Codes!
 
-### 1) Generate accounts.
+### Generate accounts
 
 Add this function somewhere near the top of the file:
 ```python
@@ -111,7 +121,7 @@ def generate_account():
 
 This function will simply ask our RPC to do a “key_create” command. The response will be a dictionary with the ‘private’, ‘public’, and ‘account’. This doesn’t actually make an account or modify the network, it merely gives us an available key pair that we could use when we’re ready to transfer money.
 
-### 2) Convert raw to Nano
+### Convert raw to Nano
 
 What we see as a Nano is actually 10^30 raw units. Block require raw, expressed as integers to be used. We need an easy way to convert from Nano to raw and back.
 ```python
@@ -125,7 +135,7 @@ def raw_to_nano(amount):
 
 For nano to raw, we have a slight problem. Nanos are almost always floats, which are only accurate to so many decimal places. In Python even if it looks like a nice even number (like 4.0), it’s not. Nano’s state blocks need to have *precise* integers, which are never produced with simple float arithmetic. To produce a correct integer, we need to round it. In this case, I have rounded to the 20th decimal place, which is good enough for most transactions. For raw to Nano, there will also be an error. This isn’t so important though since we’re not trying to make blocks with it.
 
-### 3) QR code generator
+### QR code generator
 
 Let’s generate two accounts and private keys and a QR code for adding Nano. These are not secure by any means, so don’t put a large amount of Nano in them Label them ‘account1’, ‘key1’, and ‘account2’, ‘key2’, such that:
 ```python
@@ -171,7 +181,7 @@ print(check_balance(account1))
 
 Now, we can actually open the account!
 
-### 4) Open account via State Block
+### Open account via State Block
 
 Since protocol VX, all blocks are “State Blocks”. The node software recognizes what information is contained, and automatically figures it out. For the sake of the tutorial, I’ll still refer them as Open, Receive, or send.
 
@@ -252,7 +262,7 @@ open(<account1>, <key1>)
 with <account1> and <key1> being the account name and the private key. It should return the block hash.
 
 Be sure to remove that last line of code, else you will get an error. This also applies to our send functions!
-### 5) Configure send blocks
+### Create send blocks
 Now to send some Nano from our account1 to our account2. Send blocks (aka state blocks with 'send' information) work almost the same way as receive blocks. To send we need:
 1. The sending account (origin)
 2. The sending account private key (key)
@@ -312,7 +322,7 @@ wait for the block to process, and send it back!
 ```python
 send(account2, key2, nano_to_raw(0.01), account1)
 ```
-
+### Create receive blocks
 Since account2 is already open, we will receive instead of open. This is very similar, except we need to find the previous balance (it may or may not be zero), and the block needs its previous block hash on the account. 
 ```python
 def receive_block(account, key, sent_hash, rep=None):
