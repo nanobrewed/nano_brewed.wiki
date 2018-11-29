@@ -250,8 +250,15 @@ open(<account1>, <key1>)
 ```
 with <account1> and <key1> being the account name and the private key.
 ### 5) Configure send blocks
-Send blocks (aka state blocks with 'send' information)
+Now to send some Nano from our account1 to our account2. Send blocks (aka state blocks with 'send' information) work almost the same way as receive blocks. To send we need:
+1. The sending account (origin)
+2. The sending account private key (key)
+3. The new sending account balance (as calculated with our amount) (balance)
+4. The receiving account (link)
+5. The representative (representative)
+6. The previous block hash (previous)
 
+To calculate the new account balance, find the current account balance (via check_balance), and subtract the amount being sent. For the previous block hash, simply use the get_previous_hash, which returns the most recent block hash on the sending account.
 ```python
 def send_block(origin, key, amount, destination, rep=None):
     balance = check_balance(origin)[0]
