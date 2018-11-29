@@ -187,11 +187,12 @@ Since protocol VX, all blocks are “State Blocks”. The node software recogniz
 
 If you look ahead,  you’ll realize that an Open block is *actually* pretty similar to a receive block! The only difference is the ‘previous’ data is ‘0’ as opposed to.
 We need a few specific things in order to build an open block
-The account being opened (‘account’)
-A representative for the money coming into the account. By default I use the BrainBlocks rep (‘representative’)
-The new balance of the account being opened (‘balance’)
-The hash of the send block that added money to the new account (‘link’)
-The private key of the account being opened (‘key’)
+1. The account being opened (‘account’)
+2. A representative for the money coming into the account. By default I use the BrainBlocks rep (‘representative’)
+3. The new balance of the account being opened (‘balance’)
+4. The hash of the send block that added money to the new account (‘link’)
+5. The private key of the account being opened (‘key’)
+
 We need two helper functions in order to get the required data: one to get pending transactions for an account (get_pending) and one to get block information by its hash (get_block_by_hash). Below are our three functions
 
 ```python
@@ -204,7 +205,7 @@ def get_block_by_hash(hash):
 	return json.loads(results['contents'])
 
 
-def get_pending(account, count=0):
+def get_pending(account, count=-1):
     data = {
         "action": "pending",
         "account": account,
@@ -214,27 +215,39 @@ def get_pending(account, count=0):
 
 
 def open_block(account, key, rep=None):
+    """
+    :param account: str account to open
+    :param key: str account private key
+    :param rep: str representative
+    :return: str block-string for json
+    """
     if rep is None:
         rep = "xrb_1brainb3zz81wmhxndsbrjb94hx3fhr1fyydmg6iresyk76f3k7y7jiazoji"
     sent_hash = get_pending(account, -1)["blocks"][0]
+    previous_exists = False
+    try:
+        get_previous_hash(account)
+        return "Previous block exists. Use receive."
+    except:
+        pass
     sent_block = get_block_by_hash(sent_hash)
     sent_previous_hash = sent_block['previous']
     sent_previous_block = get_block_by_hash(sent_previous_hash)
     amount = (int(sent_previous_block['balance']) - int(sent_block['balance']))
     data = {
-    		'action': 'block_create',
-    		'type': 'state',
-    		'previous': '0',
-    		'account': account,
-    		'representative': rep,
-    		'balance': amount,
-    		'link': sent_hash,
-    		'key': key,
-	}
+        'action': 'block_create',
+        'type': 'state',
+        'previous': '0',
+        'account': account,
+        'representative': rep,
+        'balance': amount,
+        'link': sent_hash,
+        'key': key,
+    }
     results = perform_curl(data)
     return results
 ```
-First, we get a list of hashes for Send blocks pointing at our new account via the “get_pending” function. It returns the most recent pending transaction (by the “count”: “-1”), which we will use as our ‘link’.
+First, we get a list of hashes for Send blocks pointing at our new account via the “get_pending” function. It returns a list of transactions, the most recent which we will use as our ‘link’.
 Next, we need the new account balance… We know the account was zero before, but you’ll find in the “sent block” that there is no amount... I found this very confusing at first. This is because Nano records and verifies balances, not transaction amounts! Online node explorers calculate transaction amounts for convenience, but they’re not actually part of the protocol.
 To get our account’s new balance, we need to look at the difference between the “sent block” balance and its previous block balance. The “sent block” has the previous block’s hash in it, which we can use to recover the balance at the time. Finding the difference (plus zero) is our accounts new balance.
 
@@ -250,7 +263,7 @@ def process_block(block):
 Or for convenience, package it all into one function:
 
 ```python
-def open(*argv):
+def open_account(*argv):
     results = process_block(open_block(*argv))
     return results
 ```
@@ -290,13 +303,6 @@ def send_block(origin, key, amount, destination, rep=None):
         "key": key
     }
     results = perform_curl(data)
-    return results
-    
-def send(*argv):
-    """
-    origin, key, amount, destination, rep=None
-    """
-    results = process_block(send_block(*argv))
     return results
 ```
 this returns a block in a ready-to-use format. We can package it for convenience like our open block
@@ -340,7 +346,6 @@ def receive_block(account, key, sent_hash, rep=None):
     sent_previous_block = get_block_by_hash(sent_previous_hash)
     amount = (int(sent_previous_block['balance']) - int(sent_block['balance']))
     amount = check_balance(account)[0] + amount
-    print(amount)
     data = {
         'action': 'block_create',
         'type': 'state',
