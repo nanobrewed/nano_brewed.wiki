@@ -380,3 +380,5 @@ Congrats! We have successfully generated accounts, sent Nano and received Nano. 
 
 For our kivy app, all we will be using is the generate account functionality and check balance.
 
+## CONFIGURE FLOWMETER AND VALVE
+To dispense the beer, valves will open and close and flowmeters will monitor the flow, all controlled from the Raspberry Pi. There are a few complications with the this. The Raspberry Pi is not capable of powering the valves, so we will use an external 12v power supply. Also, the signal for the flow meter is 50% duty cycle pulses of ON or OFF. At our estimated flow rate (2 oz/S), the pin will cycle from ON to OFF 27 times a second (450(pulses/L)/33 (oz/L)*2(oz/sec). Luckily our Kivy app runs at ~70 HZ, which is enough to poll the flowmeter two times per pules (i.e. barely enough).
