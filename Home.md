@@ -64,6 +64,8 @@ A simple test—from any device connected to your home network, open a browser a
 
 ### Test RPC through Python
 
+*It's worth noting that someone has already written Nano RPC bindings for python (https://github.com/nano128/nanopy). I still felt it was a great exercise writing it myself, but these are a bit more complete.*
+
 Now for a a real test, using Python to send and receive information. To do this, we will make use of pycurl, which can manage http traffic from a python interpreter. First make a generic function (perform_curl) so we don’t have to retype a lot of the same code. Next, we will write the function to check an account balance (which will actually double as verifying there is a pending transaction with a correct amount).
 ```python
 import pycurl
