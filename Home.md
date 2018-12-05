@@ -1,7 +1,7 @@
-# This is a writeup to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics.
+# This is a writeup to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics needed to build a kegerator.
 *This is not written as a discrete tutorial, rather a guide on on how to set up the Nano node RPC server and client such that transactions can be made from Python. If you follow along with this guide, you will need to delete lines of code that execute our transactions. You should be quite familiar with Python, and know the difference between 'GET' and 'POST'. Be careful when testing, you might lose your Nanos and I won't be responsible.*
 
-*Also, be careful when working with electronics, and please only attempt if you have some familiarity with electronics.-- I can't and won't guarantee that they won't catch on fire. I had one transistor blow up*
+*Also, be careful when working with electronics, and please only attempt if you have some experience.-- I can't and won't guarantee that they won't catch on fire. I had one transistor blow up.*
 
 There are a lot of steps that went into producing this. Brewing beer, building a keezer, installing KivyPie and writing a Kivy App, communicating with a full Nano node, and tying in electronics. I'm working on writing it all up.
 
@@ -389,4 +389,7 @@ Congrats! We have successfully generated accounts, sent Nano and received Nano. 
 For our kivy app, all we will be using is the generate account functionality and check balance.
 
 ## CONFIGURE FLOWMETER AND VALVE
-To dispense the beer, valves will open and close and flowmeters will monitor the flow, all controlled from the Raspberry Pi. There are a few complications with the this. The Raspberry Pi is not capable of powering the valves, so we will use an external 12v power supply. Also, the signal for the flow meter is 50% duty cycle pulses of ON or OFF. At our estimated flow rate (2 oz/S), the pin will cycle from ON to OFF 27 times a second (450(pulses/L)/33 (oz/L)*2(oz/sec). Luckily our Kivy app runs at ~70 HZ, which is enough to poll the flowmeter two times per pules (i.e. barely enough).
+To dispense the beer, valves will open and close and flowmeters will monitor the flow, all controlled from the Raspberry Pi. There are a few complications with the this. The Raspberry Pi is not capable of powering the valves, so we will use an external 12v power supply. Also, the signal for the flow meter is 50% duty cycle pulses of ON or OFF. At our estimated flow rate (2 oz/sec), the pin will cycle from ON to OFF 27 times a second (450(pulses/L)/33 (oz/L)*2(oz/sec). Luckily our Kivy app runs at ~70 HZ, which is enough to poll the flowmeter two times per pulse (i.e. barely enough).
+
+## The Kivy App
+The Kivy app is holding on by a thread, and I put it together in a very non-standard way.
