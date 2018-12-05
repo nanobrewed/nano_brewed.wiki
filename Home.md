@@ -22,11 +22,11 @@ There are a lot of steps that went into producing this. Brewing beer, building a
 ## SETTING UP A FULL NANO NODE
 
 
-The kegerator software will need to send and receive Nano, create accounts, and check balances. The best way to do this is to set up our own full node. Since the RaspberryPi might explode if we tried to run Kivy in addition to a full node, it is best to have the node running from a more powerful computer on your wireless network. In this case, our network will look something like this:
+The kegerator software will need to send and receive Nano, create accounts, and check balances. The best way to do this is to set up our own full node. Since the Raspberry Pi might explode if we tried to run Kivy in addition to a full node, it is best to have the node running from a more powerful computer on your wireless network. Boht our node computer and our Raspberry Pi will connect to a home wireless LAN.
 
 ### Download Nano node
 
-The developer’s wallet is a full node running the most recent version of Nano (16.3 at this time), and can be found at [https://nano.org/en](https://nano.org/en). Download and install, and create a new account. We won’t actually use this account for anything.
+The developer’s wallet is a full node running the most recent version of Nano (16.3 at this time), and can be found at [https://nano.org/en](https://nano.org/en). Download and install, and create a new account. This account actually be used for anything.
 
 ### Configure wallet to allow for control
 
@@ -46,7 +46,7 @@ I don’t remember the defaults, but make the changes if needed, save the file, 
 
 ### Find the IP address for your node
 
-The node and its features will be available by RPC (internet), such that we can send and receive from our RaspberryPi while having the node running on a separate computer. To do this, we simply need our nodes internal IP address. On windows, open the command line and type “ipconfig”. Your node’s (computer’s) has already been assigned by the router, and it is under IPv4 address. In my case, it was “192.168.3.103”, and yours probably looks similar. This may change every time your computer goes through a power cycle, but can be held constant if you configure your router to do so.
+The node and its features will be available by RPC, such that we can send and receive from our RaspberryPi while having the node running on a separate computer. To do this, we simply need our nodes internal IP address. On windows, open the command line and type “ipconfig”. Your node’s (computer’s) has already been assigned by the router, and it is under IPv4 address. In my case, it was “192.168.3.103”, and yours probably looks similar. This may change every time your computer goes through a power cycle, but can be held constant if you configure your router to do so.
 
 ### Test RPC through browser
 
@@ -64,7 +64,7 @@ A simple test—from any device connected to your home network, open a browser a
 
 ### Test RPC through Python
 
-Now let’s try a real test, using Python to send and receive information. To do this, will make use of pycurl, which can manage http traffic from a python interpreter. First make a generic function (perform_curl) so we don’t have to retype a lot of the same code which will manage. Next, we will write the function to check an account balance (which will actually double as verifying there is a pending transaction with a correct amount).
+Now for a a real test, using Python to send and receive information. To do this, we will make use of pycurl, which can manage http traffic from a python interpreter. First make a generic function (perform_curl) so we don’t have to retype a lot of the same code. Next, we will write the function to check an account balance (which will actually double as verifying there is a pending transaction with a correct amount).
 ```python
 import pycurl
 import json
