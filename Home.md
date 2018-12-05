@@ -1,4 +1,10 @@
-# This is a tutorial to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics.
+# This is a writeup to familiarize yourself with both the Nano node RPC as well as Raspberry Pi electronics.
+*This is not written as a discrete tutorial, rather a guide on on how to set up the Nano node RPC server and client such that transactions can be made from Python. If you follow along with this guide, you will need to delete lines of code that execute our transactions. You should be quite familiar with Python, and know the difference between 'GET' and 'POST'. Be careful when testing, you might lose your Nanos and I won't be responsible.
+
+Also, be careful when working with electronics, and please only attempt if you have some familiarity with electronics.-- I can't and won't guarantee that they won't catch on fire. I had one transistor blow up*
+
+There are a lot of steps that went into producing this. Brewing beer, building a keezer, installing KivyPie and writing a Kivy App, communicating with a full Nano node, and tying in electronics. I'm working on writing it all up.
+
 1. [Setting up a full Nano Node](#setting-up-a-full-nano-node)
     1. [Download Nano node](#download-nano-node)
     2. [Configue node to allow for 'control'](#configure-wallet-to-allow-for-control)
@@ -14,7 +20,7 @@
     6. [Create receive blocks](#create-receive-blocks)
     
 ## SETTING UP A FULL NANO NODE
-*This is not written as a discrete tutorial, rather a guide on on how to set up the Nano node RPC server and client such that transactions can be made from Python. If you follow along with this guide, you will need to delete lines of code that execute our transactions. You should be quite familiar with Python, and know the difference between 'GET' and 'POST'. Be careful when testing, you might lose your Nanos and I won't be responsible.*
+
 
 The kegerator software will need to send and receive Nano, create accounts, and check balances. The best way to do this is to set up our own full node. Since the RaspberryPi might explode if we tried to run Kivy in addition to a full node, it is best to have the node running from a more powerful computer on your wireless network. In this case, our network will look something like this:
 
